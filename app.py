@@ -508,7 +508,8 @@ for i, (head, paras) in enumerate(READING):
 
 # ---------- AI reading (optional, needs an API key in Secrets)
 AI_TEXT = AP.ai_panel(word, MODE, list(ss.offsets), active_len, num, gifts, intents, INFO, story)
-EXTRA = [("The AI reading", [p for p in AI_TEXT.splitlines() if p.strip()])] if AI_TEXT else []
+EXTRA = [("The AI reading", [p.strip().lstrip("#").replace("**", "").strip()
+                             for p in AI_TEXT.splitlines() if p.strip()])] if AI_TEXT else []
 
 # ---------- what every word means
 st.markdown("### 📖 What the words mean")
@@ -602,6 +603,6 @@ if ss.journal:
                           f"    {e['story']}", ""]
             for h, ps in e.get("reading", []):
                 log_lines += [f"    {h.upper()}"] + [f"    {x}" for x in ps] + [""]
-        st.download_button("📥  DOWNLOAD LOG (.txt)", data=C._ascii("\n".join(log_lines)),
+        st.download_button("📥  DOWNLOAD LOG (.txt)", data="\n".join(C._ascii(x) for x in log_lines),
                            file_name=f"cryptex_log_{stamp}.txt", mime="text/plain")
         st.caption("The log lives in this browser session — download it before closing the tab.")

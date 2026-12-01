@@ -61,7 +61,7 @@ When a word is dialed onto the main row, the other 25 rows around the cylinder l
   4. **As above, so below** — what is arriving in the light above the line vs. what is rooted in the dark below
   5. **Counsel** — follows the verdict, gives one clear order of action, and a question to carry
 - **As above, so below on the cylinder** — rows fade from light at the top to dark at the bottom, with the main line as the balance point; letters stay readable on every row.
-- **✨ AI reading (optional)** — press *Write AI reading* and Claude writes a fresh reading from this spin's Gifts, Intents and numbers, keeping the app's own verdict. It is added to your saved files and log.
+- **✨ AI reading (optional)** — press *Write AI reading* and Claude writes a fresh reading from this spin's Gifts, Intents and numbers, keeping the app's own verdict. Pick a language (17 choices: Spanish, French, Irish, Greek, Latin, Hebrew, Arabic, Hindi, Chinese, Japanese and more) and the whole AI reading is written in it. It is added to your saved files and log.
 - **🌐 Online meanings** — words with no meaning on file are looked up in a free online dictionary ([dictionaryapi.dev](https://dictionaryapi.dev/)). Switch it off in *Lexicon & search settings*.
 - **Save & print**
   - **Text file (.txt)** — every letter in its own fixed-width column, so the grid lines up when printed. Includes the full cylinder, a GIFT map, an INTENT map, and every word with its meaning, vibration, direction, start row and ring.

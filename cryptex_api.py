@@ -81,11 +81,26 @@ soften a warning.
 - It is a reflective reading, not a fact or a \
 prediction. Never give medical, legal or money \
 orders.
-- Sections, each starting on its own line with \
-the heading in capitals and a colon:
-THE WORD:  WHAT IS GIVEN:  WHAT IS MEANT:  \
-AS ABOVE, SO BELOW:  COUNSEL:
-- End COUNSEL with one question to carry."""
+- Five sections. Put each heading on its \
+own line starting with "## ": The Word, What \
+Is Given, What Is Meant, As Above So Below, \
+Counsel. Translate the headings too.
+- End Counsel with one question to carry.
+- The found words are English cipher words: \
+keep each one in CAPITALS as it is, and \
+explain it in the reading's language."""
+
+LANGUAGES = [
+    "English", "Español (Spanish)",
+    "Français (French)", "Português (Portuguese)",
+    "Deutsch (German)", "Italiano (Italian)",
+    "Gaeilge (Irish)", "Ελληνικά (Greek)",
+    "Latina (Latin)", "עברית (Hebrew)",
+    "العربية (Arabic)", "हिन्दी (Hindi)",
+    "Русский (Russian)", "Tagalog",
+    "中文 (Chinese)", "日本語 (Japanese)",
+    "한국어 (Korean)",
+]
 
 WHO = {
     "individual": "Speak to one person about "
@@ -104,7 +119,8 @@ def _word_line(d):
 
 
 def build_prompt(word, mode, num, gifts, intents,
-                 info, brief, limit=8):
+                 info, brief, limit=8,
+                 language="English"):
     total, title, desc, _ = num
     lines = [
         f"Main word: {word}",
@@ -123,8 +139,10 @@ def build_prompt(word, mode, num, gifts, intents,
         lines.append(_word_line(info[f"intent:{w}"]))
     if not intents:
         lines.append("- none")
-    lines += ["", "The app's own brief and verdict:",
+    lines += ["", "The app's own brief and verdict "
+                  "(in English):",
               brief, "",
+              f"Write the whole reading in {language}.",
               "Write the reading now."]
     return "\n".join(lines)
 

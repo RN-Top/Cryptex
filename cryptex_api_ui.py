@@ -16,6 +16,7 @@ import streamlit as st
 import cryptex_api as A
 
 HEAD = re.compile(r"^\**([A-Z ,']{3,40}):\**\s*(.*)$")
+HASH = re.compile(r"^#{1,4}\s*(.+?)\s*:?\s*$")
 
 
 def secret(name, default=None):
@@ -66,16 +67,25 @@ def _render(text):
     def flush():
         if head is None and not body:
             return
-        ps = "".join(f"<p>{html.escape(p)}</p>"
+        ps = "".join(f"<p dir='auto'>{html.escape(p)}</p>"
                      for p in body if p)
         h = html.escape(head or "")
         out.append(
             "<div class='rsec'><div class='rhead'>"
-            f"<span class='rnum'>AI</span>{h}"
+            f"<span class='rnum'>AI</span>"
+            f"<span dir='auto'>{h}</span>"
             f"</div>{ps}</div>")
 
     for line in text.splitlines():
-        line = line.strip().lstrip("#").strip()
+        line = line.strip()
+        h2 = HASH.match(line)
+        if h2:
+            flush()
+            head = h2.group(1).replace("**", "")
+            head = head.strip().rstrip(":").strip()
+            body = []
+            continue
+        line = line.lstrip("#").strip()
         m = HEAD.match(line)
         if m:
             flush()
@@ -114,11 +124,16 @@ def ai_panel(word, mode, offsets, active_len,
     ss = st.session_state
     ss.setdefault("ai_cache", {})
     ss.setdefault("ai_count", 0)
-    spin = (word, tuple(offsets), active_len, mode)
-    text = ss.ai_cache.get(spin)
 
     st.markdown("### ✨ AI reading")
     key = secret("ANTHROPIC_API_KEY")
+    lang = st.selectbox(
+        "Language", A.LANGUAGES, key="ai_lang",
+        help="The AI writes the whole reading "
+             "in this language.")
+    spin = (word, tuple(offsets), active_len,
+            mode, lang)
+    text = ss.ai_cache.get(spin)
     if not key:
         st.caption(
             "Off. Add ANTHROPIC_API_KEY to the "
@@ -147,7 +162,7 @@ def ai_panel(word, mode, offsets, active_len,
 
     prompt = A.build_prompt(
         word, mode, num, gifts, intents,
-        info, brief)
+        info, brief, language=lang)
     model = secret("AI_MODEL", A.AI_MODEL)
     with st.spinner("The oracle is writing…"):
         text, err = A.ai_reading(

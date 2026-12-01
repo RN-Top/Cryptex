@@ -305,7 +305,11 @@ def synthesis(main_word, gifts, intents, num_desc, meanings=None):
 # ---------------------------------------------------------------- printable text file
 def _ascii(s):
     s = s.replace("—", "-").replace("–", "-").replace("’", "'").replace("•", "*").replace("…", "...")
-    return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode("ascii")
+    t = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode("ascii")
+    # Greek, Hebrew, Arabic, Hindi, Chinese... would vanish: keep the original text
+    if sum(c.isalpha() for c in t) < sum(c.isalpha() for c in s):
+        return unicodedata.normalize("NFC", s)
+    return t
 
 
 def _wrap(text, width=76, indent="  "):
