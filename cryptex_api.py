@@ -129,9 +129,7 @@ def build_prompt(word, mode, num, gifts, intents,
     return "\n".join(lines)
 
 
-def ai_reading(api_key, prompt, model=AI_MODEL,
-               max_tokens=900):
-    """Return (text, error). One of them is None."""
+def _call(api_key, prompt, model, max_tokens):
     body = json.dumps({
         "model": model,
         "max_tokens": max_tokens,
@@ -144,22 +142,43 @@ def ai_reading(api_key, prompt, model=AI_MODEL,
         "anthropic-version": "2023-06-01",
         "content-type": "application/json",
     }
-    try:
-        data = _get_json(AI_URL, timeout=60,
-                         data=body, headers=headers)
-    except urllib.error.HTTPError as e:
+    return _get_json(AI_URL, timeout=90,
+                     data=body, headers=headers)
+
+
+def ai_reading(api_key, prompt, model=AI_MODEL,
+               max_tokens=2500):
+    """Return (text, error). One of them is None.
+
+    If the model runs out of room before
+    writing (it may think first), try once
+    more with a bigger budget.
+    """
+    data = None
+    for budget in (max_tokens, max_tokens * 3):
         try:
-            msg = json.loads(e.read().decode())
-            msg = msg["error"]["message"]
-        except Exception:
-            msg = str(e)
-        return None, f"API error {e.code}: {msg}"
-    except Exception as e:
-        return None, f"Could not reach the API: {e}"
-    parts = [b.get("text", "")
-             for b in data.get("content", [])
-             if b.get("type") == "text"]
-    text = "\n".join(parts).strip()
-    if not text:
-        return None, "The API sent back no text."
-    return text, None
+            data = _call(api_key, prompt,
+                         model, budget)
+        except urllib.error.HTTPError as e:
+            try:
+                msg = json.loads(e.read().decode())
+                msg = msg["error"]["message"]
+            except Exception:
+                msg = str(e)
+            return None, f"API error {e.code}: {msg}"
+        except Exception as e:
+            return None, f"Could not reach the API: {e}"
+        blocks = data.get("content") or []
+        parts = [b.get("text", "") for b in blocks
+                 if b.get("type") == "text"]
+        text = "\n".join(parts).strip()
+        if text:
+            return text, None
+        if data.get("stop_reason") != "max_tokens":
+            break
+    kinds = ", ".join(sorted({b.get("type", "?")
+                      for b in (data or {}).get(
+                          "content") or []})) or "none"
+    stop = (data or {}).get("stop_reason")
+    return None, ("The API sent back no text "
+                  f"(stop: {stop}; parts: {kinds}).")
