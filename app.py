@@ -9,12 +9,14 @@ import streamlit.components.v1 as components
 
 import cryptex_core as C
 import cryptex_reading as R
+import cryptex_api_ui as AP
 
 # Streamlit Cloud reloads app.py when the repo updates, but can keep older copies of these
 # helper modules in memory, which causes errors like "TypeError ... arguments". Reloading
 # them on every run guarantees app.py and its helpers always match.
 C = importlib.reload(C)
 R = importlib.reload(R)
+AP = importlib.reload(AP)
 
 st.set_page_config(page_title="Cryptex werd", page_icon="🗝️", layout="wide")
 
@@ -212,6 +214,8 @@ with st.expander("⚙️  Lexicon & search settings", expanded=False):
             if st.checkbox(f"{label}  ({n:,})", value=default, key=f"tier_{key}"):
                 enabled.append(key)
         clean_mode = st.toggle("Clean mode (hide swears & adult words)", value=False)
+        live_meanings = st.toggle("Look up missing meanings online", value=True,
+                                  help="Words with no meaning on file are looked up in a free online dictionary.")
     with s2:
         st.markdown("**Directions**")
         use_h = st.checkbox("Horizontal  →  ←", value=True)
@@ -305,6 +309,7 @@ def word_info(w, tier, occ, kind):
 
 INFO = {f"{k}:{w}": word_info(w, t, occ, k) for k, groups in (("gift", gifts), ("intent", intents))
         for w, t, occ in groups}
+INFO = AP.fill_missing(INFO, live_meanings)
 
 
 def chip_html(groups, kind):
@@ -501,6 +506,10 @@ for i, (head, paras) in enumerate(READING):
     st.markdown(f"<div class='rsec{kind}'><div class='rhead'><span class='rnum'>{i + 1:02d}</span>{html.escape(head)}</div>"
                 f"{body}</div>", unsafe_allow_html=True)
 
+# ---------- AI reading (optional, needs an API key in Secrets)
+AI_TEXT = AP.ai_panel(word, MODE, list(ss.offsets), active_len, num, gifts, intents, INFO, story)
+EXTRA = [("The AI reading", [p for p in AI_TEXT.splitlines() if p.strip()])] if AI_TEXT else []
+
 # ---------- what every word means
 st.markdown("### 📖 What the words mean")
 st.caption("Every word the cylinder found, with its meaning, its own Pythagorean vibration, and where it sits. "
@@ -549,13 +558,13 @@ st.markdown("#### ◈ Save & print")
 d1, d2, d3 = st.columns(3)
 with d1:
     st.download_button("📄  TEXT FILE (.txt)",
-                       data=C.build_text_report(word, active_len, grid, found, gifts, intents, num, settings_desc, MEANINGS, [("The reading in brief", [story])] + READING),
+                       data=C.build_text_report(word, active_len, grid, found, gifts, intents, num, settings_desc, MEANINGS, [("The reading in brief", [story])] + READING + EXTRA),
                        file_name=f"cryptex_{word.lower()}_{stamp}.txt", mime="text/plain", use_container_width=True,
                        help="Plain text with every letter in its own column — open in any editor and print. "
                             "Includes the full cylinder, a GIFT map, an INTENT map and the word lists.")
 with d2:
     st.download_button("🖨️  PRINTABLE PAGE (.html)",
-                       data=C.build_print_html(word, active_len, grid, found, gifts, intents, num, MEANINGS, [("The reading in brief", [story])] + READING),
+                       data=C.build_print_html(word, active_len, grid, found, gifts, intents, num, MEANINGS, [("The reading in brief", [story])] + READING + EXTRA),
                        file_name=f"cryptex_{word.lower()}_{stamp}.html", mime="text/html", use_container_width=True,
                        help="Open in a browser and print (or Save as PDF). Colored grid, ink-friendly.")
 with d3:
@@ -563,7 +572,7 @@ with d3:
         ss.journal.append({"time": time.strftime("%Y-%m-%d %H:%M:%S"), "word": word, "num": total_num, "mode": MODE,
                            "title": num_title, "guidance": num_guidance,
                            "gifts": [w for w, _, _ in gifts[:10]], "intents": [w for w, _, _ in intents[:10]],
-                           "story": story, "reading": READING})
+                           "story": story, "reading": READING + EXTRA})
         st.toast("Reading saved to your log.")
 
 # ============================================================ LOG

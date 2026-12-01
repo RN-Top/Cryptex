@@ -61,16 +61,8 @@ When a word is dialed onto the main row, the other 25 rows around the cylinder l
   4. **As above, so below** — what is arriving in the light above the line vs. what is rooted in the dark below
   5. **Counsel** — follows the verdict, gives one clear order of action, and a question to carry
 - **As above, so below on the cylinder** — rows fade from light at the top to dark at the bottom, with the main line as the balance point; letters stay readable on every row.
-- **What every word means** — tap any word for a pop-up card, and the reading lists every Gift and Intent with:
-  - its meaning in plain English (slang, mystic, name and title meanings written for this app, then the dictionary meaning)
-  - its own Pythagorean vibration and archetype
-  - exactly where it sits (direction, starting row and ring) — Intents also show how they look on the rings left to right
-  - about 85% of words found on a typical spin have a meaning; the rest are rare Scrabble words
-- **Clean mode** — one switch hides swears and adult words.
-- **Hide nested words** — keeps EAR from cluttering the list when HEART is found (can be turned off).
-- **Ring dials** — ▲ / ▼ for each ring, side by side even on a phone.
-- **Random Spin** and **Align Word** (type up to 6 letters, press Enter).
-- **The reading in brief** — every word found, each with a short plain meaning, then *the meaning of it all*, and **the truth**: a blunt verdict — WARNING, GOOD SIGN or MIXED — naming the words that make it so. No sugar-coating; a bad motive among the Intents counts heavier than a bad Gift.
+- **✨ AI reading (optional)** — press *Write AI reading* and Claude writes a fresh reading from this spin's Gifts, Intents and numbers, keeping the app's own verdict. It is added to your saved files and log.
+- **🌐 Online meanings** — words with no meaning on file are looked up in a free online dictionary ([dictionaryapi.dev](https://dictionaryapi.dev/)). Switch it off in *Lexicon & search settings*.
 - **Save & print**
   - **Text file (.txt)** — every letter in its own fixed-width column, so the grid lines up when printed. Includes the full cylinder, a GIFT map, an INTENT map, and every word with its meaning, vibration, direction, start row and ring.
   - **Printable page (.html)** — open in a browser and print or Save as PDF; colored, ink-friendly grid.
@@ -95,6 +87,24 @@ It opens at `http://localhost:8501`.
 2. **New app** → repository `RN-Top/Cryptex`, branch `main`, main file `app.py`.
 3. **Deploy**. The neon theme is set in `.streamlit/config.toml` and loads automatically.
 
+### 🔑 Turn on the AI reading
+
+The AI reading needs an Anthropic API key (from [console.anthropic.com](https://console.anthropic.com/)). Each reading costs a few cents or less.
+
+On Streamlit Cloud: your app → **⋮ → Settings → Secrets**, paste:
+
+```toml
+ANTHROPIC_API_KEY = "sk-ant-..."
+AI_PASSCODE = "pick-a-passcode"
+AI_LIMIT = 10
+```
+
+- `AI_PASSCODE` (optional, recommended) — visitors must type it before the AI writes, so strangers can't spend your credit.
+- `AI_LIMIT` — AI readings per visit (default 10).
+- `AI_MODEL` (optional) — default `claude-sonnet-5-5`; `claude-haiku-5-5` is cheaper.
+
+Running on your own computer, put the same lines in `.streamlit/secrets.toml` (it is in `.gitignore`, so the key never goes to GitHub). Without a key, the app works exactly as before.
+
 ---
 
 ## 📁 Files
@@ -104,6 +114,8 @@ Cryptex/
 ├── app.py                  # Streamlit interface (neon theme, dials, cylinder face, downloads)
 ├── cryptex_core.py         # Word search, readings and printable reports (no Streamlit needed)
 ├── cryptex_reading.py      # The individualized Oracle reading
+├── cryptex_api.py          # Online dictionary + Claude API calls (no Streamlit)
+├── cryptex_api_ui.py       # The AI reading box and online-meaning lookups
 ├── lexicon/
 │   ├── common.txt          # Everyday English
 │   ├── mystic.txt          # Mystic, myth, titles & names   ← hand-written, add your own
@@ -134,6 +146,7 @@ Cryptex/
 - Clean-mode list derived from [first20hours/google-10000-english](https://github.com/first20hours/google-10000-english)
 - Definitions: [Open English WordNet](https://github.com/globalwordnet/english-wordnet) (CC BY 4.0), derived from Princeton WordNet 3.0 — © Princeton University and the Open English Wordnet team
 - Older definitions (tagged "1913"): Webster's Unabridged Dictionary, public domain, via Project Gutenberg / [matthewreagan/WebstersEnglishDictionary](https://github.com/matthewreagan/WebstersEnglishDictionary)
+- Online meanings: [Free Dictionary API](https://dictionaryapi.dev/) (Wiktionary, CC BY-SA)
 - Slang, mystic and crude lists and their meanings written for this project
 
 Original device: **Drew**. App: **Erin Rae Toppe** ([RN-Top](https://github.com/RN-Top)).
