@@ -9,6 +9,7 @@ import streamlit.components.v1 as components
 
 import cryptex_core as C
 import cryptex_reading as R
+import cryptex_api as A
 import cryptex_api_ui as AP
 
 # Streamlit Cloud reloads app.py when the repo updates, but can keep older copies of these
@@ -16,6 +17,7 @@ import cryptex_api_ui as AP
 # them on every run guarantees app.py and its helpers always match.
 C = importlib.reload(C)
 R = importlib.reload(R)
+A = importlib.reload(A)    # before AP, which uses it
 AP = importlib.reload(AP)
 
 st.set_page_config(page_title="Cryptex werd", page_icon="🗝️", layout="wide")
