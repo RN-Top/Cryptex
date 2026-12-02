@@ -86,13 +86,55 @@ arriving). Rows marked + are BELOW it (rooted, \
 hidden). MAIN is the main line itself.
 Numbers are Pythagorean vibrations (1-9, 11, 22, 33).
 
+DEPTH - this is what makes a reading good:
+- Never generic. Every sentence must hang on a \
+specific found word, its place, its number or \
+its letters. If a line could fit any spin, cut it.
+- Banned: "embrace change", "trust the journey", \
+"the universe", "everything happens for a \
+reason", "on your path", "energy" as filler, \
+"journey", "tapestry", "unlock".
+- Go to the roots: where each strong word comes \
+from (Old English, Latin, Greek, Hebrew, Norse, \
+Irish...) and its oldest sense; myth, scripture, \
+alchemy, tarot or folklore it echoes - only \
+where it truly fits, and say it briefly.
+- Read the numbers: the main word's letters one \
+by one, how each word's number meets the main \
+word's (same, mirror, adding up, clashing).
+- Find the thread: weave the words into ONE \
+story, not a list. Name the tension between \
+what is given and what is meant - light and \
+shadow, both honestly.
+- If the person asked a question, answer it \
+directly through the words, from the first \
+section to the last.
+- Prefer the strongest, most telling words; \
+pass lightly over odd or weak ones.
+- Speak like a wise, direct elder, not a \
+horoscope. Concrete images over abstractions.
+
+ACCURACY - depth must never cost truth:
+- Word roots, myths, scripture or folklore: \
+only what you are sure of. If unsure, leave \
+it out. Never invent an etymology or a story.
+- Use the meaning given for each word. Do not \
+twist a word into something it does not mean.
+- Numbers: use ONLY the numbers given (letter \
+values, word numbers). Do not do new sums \
+unless they are exact; check any you do.
+- Places: say above/below, Gift/Intent and \
+direction exactly as given.
+- Say "the cylinder shows" or "this suggests", \
+never that something WILL happen.
+
 Rules:
 - Use ONLY the words, places and numbers given. \
 Never invent words that were not found.
 - The app's notes are facts to draw on. Write \
 in your own words; do not copy them.
 - Plain, warm, direct. Precise, no filler.
-- 400-650 words for the seven sections.
+- 550-800 words for the seven sections.
 - Keep the same truth as the app's verdict. \
 Do not soften a warning.
 - A dark motive among the Intents weighs more \
@@ -155,20 +197,40 @@ WHO = {
 
 
 def _word_line(d):
-    mean = d["lines"][0][1] if d["lines"] else "-"
+    mean = "; ".join(t for _l, t in d["lines"][:2]
+                     if not _l.startswith("✨"))
     where = "; ".join(d["where"][:2])
-    return (f"- {d['w']} | number {d['vib']} | "
-            f"{mean[:140]} | {where}")
+    arch = d.get("vibdesc", "")
+    return (f"- {d['w']} | number {d['vib']} "
+            f"({arch[:70]}) | {mean[:200] or '-'}"
+            f" | {d.get('tier', '')} | {where}")
+
+
+def letter_values(word):
+    """Pythagorean value of each letter."""
+    return " ".join(
+        f"{c}={(ord(c) - 65) % 9 + 1}"
+        for c in word if c.isalpha())
 
 
 def build_prompt(word, mode, num, gifts, intents,
                  info, brief, limit=12,
-                 language="English", notes=None):
+                 language="English", notes=None,
+                 question=""):
     total, title, desc, _ = num
     lines = [
         f"Main word: {word}",
+        f"Its letters: {letter_values(word)}",
         f"Its number: {total} ({title}) - {desc}",
         WHO.get(mode, WHO["individual"]),
+    ]
+    if question:
+        lines.append("The person's question / what "
+                     f"is on their mind: {question}")
+    else:
+        lines.append("No question was asked: read "
+                     "what the cylinder itself raises.")
+    lines += [
         "",
         f"GIFTS found ({len(gifts)}), best first:",
     ]

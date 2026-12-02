@@ -187,6 +187,13 @@ def language_picker():
     """Shown next to Individual / The Whole."""
     if not secret("ANTHROPIC_API_KEY"):
         return
+    st.text_input(
+        "Your question (optional)",
+        key="ai_question", max_chars=300,
+        placeholder="What do you want to ask "
+                    "the cylinder?",
+        help="The AI reads the words against "
+             "your question. Press Enter.")
     st.selectbox(
         "Reading language", A.LANGUAGES,
         key="ai_lang",
@@ -216,8 +223,12 @@ def ai_reading(word, mode, offsets, active_len,
 
     lang = st.session_state.get(
         "ai_lang", A.LANGUAGES[0])
+    q = (ss.get("ai_question") or "").strip()
     base = (word, tuple(offsets), active_len)
-    spin = base + (mode, lang)
+    spin = base + (mode, lang, q)
+    if q and q != ss.get("ai_last_q"):
+        ss.ai_want = base  # new question: rewrite
+    ss.ai_last_q = q
     if spin in ss.ai_cache:
         return ss.ai_cache[spin]
 
@@ -244,7 +255,8 @@ def ai_reading(word, mode, offsets, active_len,
     ss.ai_want = None  # one try per spin
     prompt = A.build_prompt(
         word, mode, num, gifts, intents, info,
-        brief, language=lang, notes=notes)
+        brief, language=lang, notes=notes,
+        question=q)
     model = secret("AI_MODEL", A.AI_MODEL)
     with st.spinner("The oracle is writing…"):
         text, err = A.ai_reading(
