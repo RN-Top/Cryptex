@@ -231,6 +231,7 @@ mode_label = st.radio("Reading for", ["👤  Individual", "🌐  The Whole"], ho
                       help="Individual speaks to you and your life. The Whole reads the bigger picture - "
                            "the collective, the world and the spiritual, all of us together.")
 MODE = "whole" if "Whole" in mode_label else "individual"
+AP.language_picker()
 
 # ============================================================ CONTROLS
 c1, c2 = st.columns([1, 1])
@@ -238,6 +239,7 @@ with c1:
     if st.button("🎲  RANDOM SPIN", use_container_width=True, type="primary"):
         ss.offsets = [random.randint(0, 25) for _ in range(6)]
         ss.active_len = 6
+        ss.ai_auto = True
         st.rerun()
 with c2:
     with st.form("align", clear_on_submit=False, border=True):
@@ -249,6 +251,7 @@ with c2:
                 for i, ch in enumerate(clean):
                     ss.offsets[i] = C.DEVICE_ALPHA.index(ch)
                 ss.active_len = len(clean)
+                ss.ai_auto = True
                 st.rerun()
             else:
                 st.warning("Type at least one letter A–Z.")
@@ -310,6 +313,14 @@ def word_info(w, tier, occ, kind):
 INFO = {f"{k}:{w}": word_info(w, t, occ, k) for k, groups in (("gift", gifts), ("intent", intents))
         for w, t, occ in groups}
 INFO = AP.fill_missing(INFO, live_meanings)
+
+# ---------- the app's own reading, then the AI's (needs ANTHROPIC_API_KEY in Secrets)
+READING = R.build_reading(word, active_len, list(ss.offsets), grid, found, gifts, intents, MEANINGS, mode=MODE)
+story = R.condensed(word, gifts, intents, MEANINGS, list(ss.offsets), active_len, grid, found, mode=MODE)
+NOTES = "\n".join(f"{h}: {' '.join(ps)}" for h, ps in READING)
+AI_RAW = AP.ai_reading(word, MODE, list(ss.offsets), active_len, num, gifts, intents, INFO, story, NOTES)
+AI_SECS, AI_NOTES = AP.split_words(AP.sections(AI_RAW)) if AI_RAW else ([], {})
+INFO = AP.add_notes(INFO, AI_NOTES, MODE)
 
 
 def chip_html(groups, kind):
@@ -482,34 +493,40 @@ components.html(face, height=900, scrolling=False)
 # ============================================================ READING
 st.write("---")
 st.markdown(f"## 🔮 Oracle reading · {word}")
-READING = R.build_reading(word, active_len, list(ss.offsets), grid, found, gifts, intents, MEANINGS, mode=MODE)
-story = R.condensed(word, gifts, intents, MEANINGS, list(ss.offsets), active_len, grid, found, mode=MODE)
 
-st.caption(f"A reading written from this exact turn of the rings — {len(gifts)} Gifts, {len(intents)} Intents, "
-           f"where each one sits, and how their numbers meet. Change one ring and the whole reading changes.")
-def brief_html(text):
-    t = html.escape(text.replace(" - ", " — "))
-    t = t.replace("The meaning of it all:", "</p><p class='truth'><b>THE MEANING OF IT ALL:</b>", 1)
-    t = t.replace("The truth:", "</p><p class='truth'><b>THE TRUTH:</b>", 1)
-    for k, cls in (("a WARNING", "warn"), ("a GOOD SIGN", "good"), ("MIXED", "mixed")):
-        t = t.replace(k, f"<span class='{cls}'>{k}</span>", 1)
-    return t
+def show_template():
+    st.caption(f"A reading written from this exact turn of the rings — {len(gifts)} Gifts, {len(intents)} Intents, "
+               f"where each one sits, and how their numbers meet. Change one ring and the whole reading changes.")
+    def brief_html(text):
+        t = html.escape(text.replace(" - ", " — "))
+        t = t.replace("The meaning of it all:", "</p><p class='truth'><b>THE MEANING OF IT ALL:</b>", 1)
+        t = t.replace("The truth:", "</p><p class='truth'><b>THE TRUTH:</b>", 1)
+        for k, cls in (("a WARNING", "warn"), ("a GOOD SIGN", "good"), ("MIXED", "mixed")):
+            t = t.replace(k, f"<span class='{cls}'>{k}</span>", 1)
+        return t
 
 
-st.markdown(f"<div class='condensed'><div class='ch'>✦ THE READING IN BRIEF · "
-            f"{'FOR THE WHOLE' if MODE == 'whole' else 'FOR YOU'}</div>"
-            f"<p>{brief_html(story)}</p></div>", unsafe_allow_html=True)
-for i, (head, paras) in enumerate(READING):
-    body = "".join(f"<p>{brief_html(x.replace(' -> ', ' → ')) if x.startswith('The truth:') else html.escape(x.replace(' -> ', ' → ').replace(' - ', ' — '))}</p>"
-                   for x in paras)
-    kind = " intent" if head.startswith("The Intents") else ""
-    st.markdown(f"<div class='rsec{kind}'><div class='rhead'><span class='rnum'>{i + 1:02d}</span>{html.escape(head)}</div>"
-                f"{body}</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='condensed'><div class='ch'>✦ THE READING IN BRIEF · "
+                f"{'FOR THE WHOLE' if MODE == 'whole' else 'FOR YOU'}</div>"
+                f"<p>{brief_html(story)}</p></div>", unsafe_allow_html=True)
+    for i, (head, paras) in enumerate(READING):
+        body = "".join(f"<p>{brief_html(x.replace(' -> ', ' → ')) if x.startswith('The truth:') else html.escape(x.replace(' -> ', ' → ').replace(' - ', ' — '))}</p>"
+                       for x in paras)
+        kind = " intent" if head.startswith("The Intents") else ""
+        st.markdown(f"<div class='rsec{kind}'><div class='rhead'><span class='rnum'>{i + 1:02d}</span>{html.escape(head)}</div>"
+                    f"{body}</div>", unsafe_allow_html=True)
 
-# ---------- AI reading (optional, needs an API key in Secrets)
-AI_TEXT = AP.ai_panel(word, MODE, list(ss.offsets), active_len, num, gifts, intents, INFO, story)
-EXTRA = [("The AI reading", [p.strip().lstrip("#").replace("**", "").strip()
-                             for p in AI_TEXT.splitlines() if p.strip()])] if AI_TEXT else []
+
+if AI_SECS:
+    st.caption(f"Written by Claude for this exact spin — {len(gifts)} Gifts, {len(intents)} Intents. "
+               "Change one ring and the whole reading changes.")
+    AP.show(AI_SECS, MODE)
+    with st.expander("The app's own reading"):
+        show_template()
+    story_out, READING_OUT = " ".join(AI_SECS[0][1]), AI_SECS[1:]
+else:
+    show_template()
+    story_out, READING_OUT = story, READING
 
 # ---------- what every word means
 st.markdown("### 📖 What the words mean")
@@ -559,13 +576,13 @@ st.markdown("#### ◈ Save & print")
 d1, d2, d3 = st.columns(3)
 with d1:
     st.download_button("📄  TEXT FILE (.txt)",
-                       data=C.build_text_report(word, active_len, grid, found, gifts, intents, num, settings_desc, MEANINGS, [("The reading in brief", [story])] + READING + EXTRA),
+                       data=C.build_text_report(word, active_len, grid, found, gifts, intents, num, settings_desc, MEANINGS, [("The reading in brief", [story_out])] + READING_OUT),
                        file_name=f"cryptex_{word.lower()}_{stamp}.txt", mime="text/plain", use_container_width=True,
                        help="Plain text with every letter in its own column — open in any editor and print. "
                             "Includes the full cylinder, a GIFT map, an INTENT map and the word lists.")
 with d2:
     st.download_button("🖨️  PRINTABLE PAGE (.html)",
-                       data=C.build_print_html(word, active_len, grid, found, gifts, intents, num, MEANINGS, [("The reading in brief", [story])] + READING + EXTRA),
+                       data=C.build_print_html(word, active_len, grid, found, gifts, intents, num, MEANINGS, [("The reading in brief", [story_out])] + READING_OUT),
                        file_name=f"cryptex_{word.lower()}_{stamp}.html", mime="text/html", use_container_width=True,
                        help="Open in a browser and print (or Save as PDF). Colored grid, ink-friendly.")
 with d3:
@@ -573,7 +590,7 @@ with d3:
         ss.journal.append({"time": time.strftime("%Y-%m-%d %H:%M:%S"), "word": word, "num": total_num, "mode": MODE,
                            "title": num_title, "guidance": num_guidance,
                            "gifts": [w for w, _, _ in gifts[:10]], "intents": [w for w, _, _ in intents[:10]],
-                           "story": story, "reading": READING + EXTRA})
+                           "story": story_out, "reading": READING_OUT})
         st.toast("Reading saved to your log.")
 
 # ============================================================ LOG

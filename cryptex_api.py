@@ -2,8 +2,9 @@
 
 1. fetch_meaning(word)  - free dictionary API
    (dictionaryapi.dev, no key needed)
-2. ai_reading(...)      - an Oracle reading
-   written by Claude (Anthropic API, needs a key)
+2. ai_reading(...)      - the whole Oracle
+   reading written by Claude (Anthropic API,
+   needs a key)
 
 Uses only the Python standard library.
 """
@@ -18,6 +19,18 @@ AI_MODEL = "claude-sonnet-5-5"
 
 POS = {"noun": "noun", "verb": "verb",
        "adjective": "adj", "adverb": "adv"}
+
+LANGUAGES = [
+    "English", "Español (Spanish)",
+    "Français (French)", "Português (Portuguese)",
+    "Deutsch (German)", "Italiano (Italian)",
+    "Gaeilge (Irish)", "Ελληνικά (Greek)",
+    "Latina (Latin)", "עברית (Hebrew)",
+    "العربية (Arabic)", "हिन्दी (Hindi)",
+    "Русский (Russian)", "Tagalog",
+    "中文 (Chinese)", "日本語 (Japanese)",
+    "한국어 (Korean)",
+]
 
 
 def _get_json(url, timeout=6, data=None, headers=None):
@@ -57,50 +70,80 @@ def fetch_meaning(word, max_senses=2):
 
 
 # ------------------------------------------------ AI reading
-SYSTEM = """You write readings for CRYPTEX WERD, \
-an oracle app built on Drew's 6-ring brass \
-cipher cylinder. Every ring holds the alphabet \
-in Pythagorean order. The user dials a main \
-word; the cylinder shows hidden words.
+SYSTEM = """You write the WHOLE reading for \
+CRYPTEX WERD, an oracle app built on Drew's \
+6-ring brass cipher cylinder. Every ring holds \
+the alphabet in Pythagorean order. The user \
+dials a main word; the cylinder shows hidden \
+words across its 26 rows.
 
 GIFTS are words read forward (left to right): \
 what is given, what is arriving.
 INTENTS are words read backward (right to left): \
 the will or motive beneath.
-Rows above the main line are "above" (light, \
-arriving); rows below are "below" (rooted, hidden).
+Rows marked - are ABOVE the main line (light, \
+arriving). Rows marked + are BELOW it (rooted, \
+hidden). MAIN is the main line itself.
+Numbers are Pythagorean vibrations (1-9, 11, 22, 33).
 
 Rules:
-- Use ONLY the words and numbers given. Never \
-invent words that were not found.
-- Plain, warm, direct English. No filler.
-- 200-320 words.
-- Keep the same truth (WARNING / GOOD SIGN / \
-MIXED / NEUTRAL) as the app's verdict. Do not \
-soften a warning.
+- Use ONLY the words, places and numbers given. \
+Never invent words that were not found.
+- The app's notes are facts to draw on. Write \
+in your own words; do not copy them.
+- Plain, warm, direct. Precise, no filler.
+- 400-650 words for the seven sections.
+- Keep the same truth as the app's verdict. \
+Do not soften a warning.
+- A dark motive among the Intents weighs more \
+than a dark Gift.
 - It is a reflective reading, not a fact or a \
 prediction. Never give medical, legal or money \
 orders.
-- Five sections. Put each heading on its \
-own line starting with "## ": The Word, What \
-Is Given, What Is Meant, As Above So Below, \
-Counsel. Translate the headings too.
-- End Counsel with one question to carry.
 - The found words are English cipher words: \
 keep each one in CAPITALS as it is, and \
-explain it in the reading's language."""
+explain it in the reading's language.
 
-LANGUAGES = [
-    "English", "Español (Spanish)",
-    "Français (French)", "Português (Portuguese)",
-    "Deutsch (German)", "Italiano (Italian)",
-    "Gaeilge (Irish)", "Ελληνικά (Greek)",
-    "Latina (Latin)", "עברית (Hebrew)",
-    "العربية (Arabic)", "हिन्दी (Hindi)",
-    "Русский (Russian)", "Tagalog",
-    "中文 (Chinese)", "日本語 (Japanese)",
-    "한국어 (Korean)",
-]
+Write these seven sections first. Put each \
+heading on its own line starting with "## ", \
+translated into the reading's language:
+## In Brief
+  Every main Gift and Intent in a few words \
+each. Then a line starting "The meaning of it \
+all:" (translated). Then a line starting \
+"The truth:" (translated) with ONE verdict word \
+in English capitals - WARNING, GOOD SIGN, MIXED \
+or NEUTRAL - and the words that make it so.
+## The Signature
+  What is unusual about this exact spin: echoes \
+of the main word, words that are both Gift and \
+Intent, mirror pairs, repeated words, matching \
+numbers, sacred words.
+## The Word
+  The main word: meaning, number, archetype, \
+first and last letter.
+## What Is Given
+  The strongest Gifts: meaning, where they sit, \
+how their number meets the main word's.
+## What Is Meant
+  The strongest Intents, the same way.
+## As Above, So Below
+  What arrives in the light above the line vs. \
+what is rooted below it.
+## Counsel
+  Follow the verdict. One clear order of \
+action. End with one question to carry.
+
+Then one last section with this exact heading, \
+NOT translated:
+## WORDS
+  One line for EVERY Gift and Intent listed, \
+in this form:
+  WORD: one or two sentences in the reading's \
+language on what this word says personally on \
+this spin - tie it to the main word, to where \
+it sits (above/below, Gift/Intent) and to the \
+other words. Not a dictionary definition."""
 
 WHO = {
     "individual": "Speak to one person about "
@@ -113,14 +156,14 @@ WHO = {
 
 def _word_line(d):
     mean = d["lines"][0][1] if d["lines"] else "-"
-    where = d["where"][0] if d["where"] else ""
+    where = "; ".join(d["where"][:2])
     return (f"- {d['w']} | number {d['vib']} | "
             f"{mean[:140]} | {where}")
 
 
 def build_prompt(word, mode, num, gifts, intents,
-                 info, brief, limit=8,
-                 language="English"):
+                 info, brief, limit=12,
+                 language="English", notes=None):
     total, title, desc, _ = num
     lines = [
         f"Main word: {word}",
@@ -140,8 +183,11 @@ def build_prompt(word, mode, num, gifts, intents,
     if not intents:
         lines.append("- none")
     lines += ["", "The app's own brief and verdict "
-                  "(in English):",
-              brief, "",
+                  "(in English):", brief]
+    if notes:
+        lines += ["", "The app's own reading notes "
+                      "(facts to draw on):", notes]
+    lines += ["",
               f"Write the whole reading in {language}.",
               "Write the reading now."]
     return "\n".join(lines)
@@ -160,12 +206,12 @@ def _call(api_key, prompt, model, max_tokens):
         "anthropic-version": "2023-06-01",
         "content-type": "application/json",
     }
-    return _get_json(AI_URL, timeout=90,
+    return _get_json(AI_URL, timeout=180,
                      data=body, headers=headers)
 
 
 def ai_reading(api_key, prompt, model=AI_MODEL,
-               max_tokens=2500):
+               max_tokens=8000):
     """Return (text, error). One of them is None.
 
     If the model runs out of room before
@@ -173,7 +219,7 @@ def ai_reading(api_key, prompt, model=AI_MODEL,
     more with a bigger budget.
     """
     data = None
-    for budget in (max_tokens, max_tokens * 3):
+    for budget in (max_tokens, max_tokens * 2):
         try:
             data = _call(api_key, prompt,
                          model, budget)
