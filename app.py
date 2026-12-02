@@ -44,6 +44,12 @@ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"]
 .stApp, .stApp p, .stApp li, .stApp label, .stApp span, .stMarkdown {
     font-family: 'Exo 2', system-ui, sans-serif; font-size: 17px; letter-spacing: .2px;
 }
+/* keep Streamlit's icons (fold-out arrows etc.) in their icon font, or they show as text like "arrow_right" */
+.stApp [data-testid="stIconMaterial"], .stApp [data-testid="stExpanderIcon"],
+.stApp span.material-symbols-rounded, .stApp [class*="material-symbols"] {
+    font-family: 'Material Symbols Rounded' !important; letter-spacing: normal !important;
+    font-size: 22px !important; font-weight: normal !important;
+}
 .stApp p, .stApp li { color: var(--text); line-height: 1.6; }
 h1, h2, h3, h4, h5 { font-family: 'Orbitron', sans-serif !important; letter-spacing: 2px; color: var(--mint) !important;
     text-shadow: 0 0 6px rgba(0,255,198,.55), 0 0 18px rgba(0,255,198,.25); }
